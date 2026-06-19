@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PennyPetal - TrackSafe Grow</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f3e8ff;color:#222}
+.dark{background:#121212;color:#fff}
+header{background:#6b21a8;color:#fff;padding:20px;text-align:center}
+.container{max-width:1200px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:#fff;padding:15px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.dark .card{background:#1f1f1f}
+input,select,button{padding:10px;margin:5px;width:100%;box-sizing:border-box}
+button{background:#7e22ce;color:#fff;border:none;border-radius:8px;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #ddd}
+canvas{max-width:100%}
+</style>
+</head>
+<body>
+<header>
+<h1>🌸 PennyPetal</h1>
+<p>TrackSafe Grow</p>
+<button onclick="toggleTheme()">🌙 Toggle Dark Mode</button>
+</header>
+
+<div class="container">
+<div class="grid">
+<div class="card"><h3>💰 Salary</h3><input id="salary" type="number" placeholder="Monthly Salary"></div>
+<div class="card"><h3>📊 Budget</h3><input id="budget" type="number" placeholder="Monthly Budget"></div>
+<div class="card"><h3>🎯 Savings Goal</h3><input id="goal" type="number" placeholder="Savings Goal"></div>
+<div class="card"><h3>📅 Date</h3><input id="date" type="date"></div>
+</div>
+
+<div class="card">
+<h2>Add Expense</h2>
+<input id="name" placeholder="Expense Name">
+<input id="amount" type="number" placeholder="Amount">
+<select id="category">
+<option>🍔 Food</option>
+<option>🚕 Travel</option>
+<option>🛍 Shopping</option>
+<option>🎓 Education</option>
+<option>🎬 Entertainment</option>
+<option>💡 Bills</option>
+<option>💊 Health</option>
+<option>📦 Others</option>
+</select>
+<button onclick="addExpense()">Add Expense</button>
+</div>
+
+<div class="grid">
+<div class="card"><h3>Total Expenses</h3><h2 id="total">₹0</h2></div>
+<div class="card"><h3>Remaining Budget</h3><h2 id="remaining">₹0</h2></div>
+<div class="card"><h3>Estimated Savings</h3><h2 id="saving">₹0</h2></div>
+</div>
+
+<div class="card">
+<h2>📜 Expense History</h2>
+<table>
+<thead><tr><th>Name</th><th>Category</th><th>Amount</th><th>Date</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+
+<div class="card"><h2>📈 Monthly Trend</h2><canvas id="lineChart"></canvas></div>
+<div class="card"><h2>🥧 Category Distribution</h2><canvas id="pieChart"></canvas></div>
+</div>
+
+<script>
+let expenses=JSON.parse(localStorage.getItem('expenses')||'[]');
+
+function toggleTheme(){document.body.classList.toggle('dark');}
+
+function save(){localStorage.setItem('expenses',JSON.stringify(expenses));}
+
+function addExpense(){
+ const name=document.getElementById('name').value;
+ const amount=Number(document.getElementById('amount').value);
+ const category=document.getElementById('category').value;
+ const date=document.getElementById('date').value || new Date().toISOString().slice(0,10);
+ if(!name||!amount)return;
+ expenses.push({name,amount,category,date});
+ save(); render();
+}
+
+function render(){
+ let total=expenses.reduce((a,b)=>a+b.amount,0);
+ document.getElementById('total').innerText='₹'+total;
+
+ let budget=Number(document.getElementById('budget').value||0);
+ let salary=Number(document.getElementById('salary').value||0);
+
+ document.getElementById('remaining').innerText='₹'+(budget-total);
+ document.getElementById('saving').innerText='₹'+(salary-total);
+
+ if(budget && total>budget) alert('⚠ Budget Limit Exceeded');
+
+ let rows='';
+ expenses.forEach(e=>{
+ rows+=`<tr><td>${e.name}</td><td>${e.category}</td><td>₹${e.amount}</td><td>${e.date}</td></tr>`;
+ });
+ document.getElementById('history').innerHTML=rows;
+
+ drawCharts();
+}
+
+let lineChart,pieChart;
+function drawCharts(){
+ const monthly={};
+ expenses.forEach(e=>{
+   const m=e.date.slice(0,7);
+   monthly[m]=(monthly[m]||0)+e.amount;
+ });
+
+ const labels=Object.keys(monthly);
+ const values=Object.values(monthly);
+
+ if(lineChart) lineChart.destroy();
+ lineChart=new Chart(document.getElementById('lineChart'),{
+ type:'line',
+ data:{labels:labels,datasets:[{label:'Expenses',data:values}]}
+ });
+
+ const cats={};
+ expenses.forEach(e=>{
+   cats[e.category]=(cats[e.category]||0)+e.amount;
+ });
+
+ if(pieChart) pieChart.destroy();
+ pieChart=new Chart(document.getElementById('pieChart'),{
+ type:'pie',
+ data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats)}]}
+ });
+}
+render();
+</script>
+</body>
+</html>
